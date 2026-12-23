@@ -1,0 +1,432 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Spin Wheel Studio</title>
+<meta name="description" content="A pottery-studio inspired decision wheel: centre your options, give it a turn, and let chance settle the small choices fairly." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Karla:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2b211c; --paper:#faf6ef; --paper2:#f1e8d8; --clay:#c0562f; --clay-d:#9c4222;
+    --ochre:#d9a441; --sage:#7d8c6f; --slate:#4a6572; --plum:#7a4a5e; --sand:#e8dcc8;
+    --dark:#241a15; --dark2:#31241d; --line:#ddd0ba; --muted:#6f5f52; --card:#fffdf8;
+    --shadow:0 18px 40px rgba(43,33,28,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#f0e6d8; --paper:#1d1511; --paper2:#261b15; --clay:#e07a4e; --clay-d:#e07a4e;
+      --line:#46352a; --muted:#c2ae9c; --card:#2a1f18; --sand:#3a2c22;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Karla",system-ui,sans-serif;
+    font-size:17px;line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button,input,textarea,select{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  a{color:var(--clay-d);text-decoration-color:var(--ochre);text-decoration-thickness:2px;text-underline-offset:3px}
+  a:hover{color:var(--clay)}
+  h1,h2,h3{font-family:"Libre Baskerville",Georgia,serif;line-height:1.18;margin:0}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* ---------- hero / studio bench ---------- */
+  .hero{background:var(--dark);color:#f3e9da;overflow:hidden;position:relative}
+  .hero::before{content:"";position:absolute;inset:0;opacity:.5;
+    background:radial-gradient(circle at 85% 10%,rgba(217,164,65,.22),transparent 42%),
+               radial-gradient(circle at 8% 90%,rgba(192,86,47,.28),transparent 45%)}
+  .hero .wrap{position:relative;padding:44px 20px 52px;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+  .stamp{display:inline-flex;align-items:center;gap:10px;border:1.5px solid rgba(232,220,200,.45);
+    border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sand)}
+  .stamp i{width:9px;height:9px;border-radius:50%;background:var(--ochre);display:inline-block}
+  .hero h1{font-size:clamp(2.3rem,5.4vw,3.7rem);font-weight:700;margin:20px 0 16px}
+  .hero h1 em{color:var(--ochre)}
+  .hero p.lede{font-size:1.13rem;color:#e3d5c0;max-width:34rem;margin:0 0 26px}
+  .bench{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+  .preset{background:transparent;color:#f3e9da;border:1.5px solid rgba(232,220,200,.5);border-radius:999px;
+    padding:9px 16px;font-weight:700;font-size:.95rem;transition:.2s}
+  .preset:hover,.preset.active{background:var(--clay);border-color:var(--clay);color:#fff}
+  label.fld{display:block;font-weight:800;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sand);margin-bottom:8px}
+  textarea{width:100%;background:rgba(255,253,248,.07);border:1.5px solid rgba(232,220,200,.4);border-radius:14px;
+    color:#fdf8ee;padding:14px 16px;min-height:132px;resize:vertical;line-height:1.55}
+  textarea:focus{outline:2px solid var(--ochre);outline-offset:2px}
+  .hint{font-size:.9rem;color:#cbb99f;margin:8px 2px 0}
+
+  .arch{background:linear-gradient(180deg,var(--dark2),#1c130e);border:1.5px solid rgba(232,220,200,.25);
+    border-radius:999px 999px 22px 22px;padding:34px 26px 26px;text-align:center;box-shadow:var(--shadow)}
+  .wheelbox{position:relative;width:min(380px,82vw);margin:0 auto}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;
+    border-left:15px solid transparent;border-right:15px solid transparent;border-top:26px solid var(--ochre);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  #wheel{width:100%;height:auto;display:block;transition:transform 5.2s cubic-bezier(.12,.8,.08,1)}
+  .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;
+    background:var(--dark);border:3px solid var(--sand);color:var(--sand);font-family:"Libre Baskerville",serif;
+    font-size:.78rem;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;text-align:center;z-index:2}
+  .result{min-height:3.4rem;margin:18px auto 4px;max-width:24rem}
+  .result .cap{font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#cbb99f}
+  .result .win{font-family:"Libre Baskerville",serif;font-size:1.7rem;font-weight:700;color:#fff;line-height:1.25}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+  .btn{border-radius:999px;padding:11px 22px;font-weight:800;border:1.5px solid transparent;transition:.2s}
+  .btn-main{background:var(--clay);color:#fff;font-size:1.05rem;padding:13px 34px}
+  .btn-main:hover{background:var(--clay-d)}
+  .btn-main:disabled{opacity:.55;cursor:wait}
+  .btn-ghost{background:transparent;color:#f3e9da;border-color:rgba(232,220,200,.5)}
+  .btn-ghost:hover{border-color:var(--ochre);color:var(--ochre)}
+  .btn-ghost:disabled{opacity:.4;cursor:default}
+
+  /* ---------- kiln log strip ---------- */
+  .logstrip{background:var(--paper2);border-bottom:1px solid var(--line)}
+  .logstrip .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:16px;padding-bottom:16px}
+  .logstrip h2{font-size:1rem;letter-spacing:.02em}
+  .logstrip ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+  .logstrip li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:.92rem;font-weight:600}
+  .logstrip .empty{color:var(--muted);font-size:.95rem;margin:0}
+
+  /* ---------- article ---------- */
+  article{padding:56px 0 20px}
+  .grid{display:grid;grid-template-columns:230px 1fr;gap:48px;align-items:start}
+  nav.toc{position:sticky;top:24px;border-top:3px solid var(--clay);padding-top:16px}
+  nav.toc p{font-weight:800;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+  nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:toc}
+  nav.toc li{counter-increment:toc;margin-bottom:4px}
+  nav.toc a{display:flex;gap:10px;align-items:baseline;color:var(--ink);text-decoration:none;padding:7px 8px;border-radius:8px;font-weight:600;font-size:.97rem;min-height:36px}
+  nav.toc a::before{content:counter(toc,decimal-leading-zero);font-family:"Libre Baskerville",serif;color:var(--clay);font-size:.85rem}
+  nav.toc a:hover{background:var(--paper2);color:var(--clay-d)}
+  .body{max-width:44rem;min-width:0}
+  section.ch{margin-bottom:44px;scroll-margin-top:24px}
+  .ch .no{font-family:"Libre Baskerville",serif;font-style:italic;color:var(--clay);font-size:1rem}
+  .ch h2{font-size:1.75rem;margin:4px 0 14px}
+  .ch p{margin:0 0 16px}
+  .ch ul{margin:0 0 16px;padding-left:22px}
+  .ch li{margin-bottom:8px}
+  .pull{border-left:4px solid var(--ochre);background:var(--paper2);border-radius:0 14px 14px 0;
+    padding:18px 22px;margin:22px 0;font-family:"Libre Baskerville",serif;font-style:italic;font-size:1.08rem}
+  .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+  .pot{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 26px 26px;padding:18px}
+  .pot .glaze{width:38px;height:38px;border-radius:50% 50% 46% 46%;margin-bottom:12px}
+  .pot h3{font-size:1.05rem;margin-bottom:6px}
+  .pot p{font-size:.95rem;color:var(--muted);margin:0}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 20px;margin-bottom:12px}
+  summary{cursor:pointer;font-weight:800;padding:14px 0;min-height:44px}
+  details p{margin:0 0 16px;color:var(--muted)}
+  footer{border-top:1px solid var(--line);margin-top:30px}
+  footer .wrap{padding:28px 20px 44px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--muted);font-size:.95rem}
+  footer .mark{font-family:"Libre Baskerville",serif;font-style:italic;color:var(--ink)}
+  @media (max-width:860px){
+    .hero .wrap{grid-template-columns:1fr;padding-top:34px}
+    .grid{grid-template-columns:1fr;gap:8px}
+    nav.toc{position:static;margin-bottom:26px}
+    nav.toc ol{display:flex;flex-wrap:wrap;gap:4px}
+    .shelf{grid-template-columns:1fr}
+    body{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    #wheel{transition-duration:.6s}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="stamp"><i></i> Kiln &amp; Clay · Decision Studio</span>
+      <h1>Centre the clay.<br>Let the wheel <em>decide.</em></h1>
+      <p class="lede">Every potter knows the moment: the clay is centred, the wheel is turning, and hesitation ruins more pieces than boldness ever does. Load your options onto the wheel below, give it one honest turn, and get on with making something.</p>
+      <div class="bench" role="group" aria-label="Ready-made option sets">
+        <button class="preset active" data-preset="projects">Project queue</button>
+        <button class="preset" data-preset="glazes">Glaze shelf</button>
+        <button class="preset" data-preset="breaks">Break ritual</button>
+        <button class="preset" data-preset="starts">Who starts?</button>
+      </div>
+      <label class="fld" for="entries">Options on the wheel</label>
+      <textarea id="entries" spellcheck="false">Mug set for Ana
+Serving bowl
+Planter with saucer
+Teapot, second attempt
+Tile samples
+Vase for the hallway</textarea>
+      <p class="hint">One option per line. Edit freely — the wheel redraws itself as you type, up to 24 slices.</p>
+    </div>
+
+    <div class="arch">
+      <div class="wheelbox">
+        <div class="pointer" aria-hidden="true"></div>
+        <svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Decision wheel with your options"></svg>
+        <div class="hub">one<br>turn</div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div class="cap" id="resultCap">The wheel is centred</div>
+        <div class="win" id="resultWin">Ready when you are</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-main" id="spinBtn">Give it a turn</button>
+        <button class="btn btn-ghost" id="shuffleBtn">Shuffle slices</button>
+        <button class="btn btn-ghost" id="removeBtn" disabled>Remove winner</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="logstrip">
+  <div class="wrap">
+    <h2>Kiln log</h2>
+    <p class="empty" id="logEmpty">Nothing fired yet — your results will be recorded here, newest first.</p>
+    <ul id="logList"></ul>
+  </div>
+</div>
+
+<article>
+  <div class="wrap grid">
+    <nav class="toc" aria-label="Contents">
+      <p>On the shelf</p>
+      <ol>
+        <li><a href="#wedging">Wedging the options</a></li>
+        <li><a href="#stall">Why small choices stall</a></li>
+        <li><a href="#history">Five thousand years of turning</a></li>
+        <li><a href="#centring">Centring: fairness basics</a></li>
+        <li><a href="#throwing">Throwing the decision</a></li>
+        <li><a href="#glazes">Glazes and group draws</a></li>
+        <li><a href="#limits">When chance stays on the shelf</a></li>
+        <li><a href="#faq">Questions from the studio</a></li>
+      </ol>
+    </nav>
+
+    <div class="body">
+      <section class="ch" id="wedging">
+        <span class="no">First, the clay</span>
+        <h2>Wedging the options</h2>
+        <p>Before clay touches the wheel, a potter wedges it: kneading the lump to drive out air pockets and even out the moisture. Skip that step and the piece wobbles, tears, or explodes in the kiln. A decision deserves the same preparation. Wedging your options means writing down every candidate you would genuinely accept, then pressing out the ones that only pretend to belong.</p>
+        <p>If an option would make you groan when it wins, it is an air pocket — remove it before the turn, not after. Vague entries wedge badly too: name the actual restaurant, task, or person. A wheel can only choose between clearly stated things, and clarity now is what makes the result feel fair later.</p>
+        <p>Aim for somewhere between four and twelve options. Fewer than four and you probably already know your favourite; more than twelve and each slice shrinks until the labels blur and the outcome feels arbitrary rather than chosen. If your list runs long, split it: draw a category first, then draw inside that category.</p>
+      </section>
+
+      <section class="ch" id="stall">
+        <span class="no">The wobble</span>
+        <h2>Why small choices stall</h2>
+        <p>Nobody loses sleep over a single lunch decision, yet groups routinely spend twenty minutes failing to make one. The cost is not the choice itself but the loop around it: comparing, second-guessing, waiting for someone else to commit, then reopening the question when a new suggestion appears. Psychologists describe this pattern as <a href="https://www.simplypsychology.com/articles/analysis-paralysis-overthinking">analysis paralysis</a> — overthinking that postpones commitment long after extra thought stops adding information.</p>
+        <p>Small decisions are especially vulnerable because they feel like they should be easy, so struggling feels like a personal failure rather than a normal feature of having many decent options. When every candidate is roughly equal, comparison has nothing left to grip — exactly where a random draw earns its keep, ending the loop at a fair price.</p>
+        <div class="pull">When the options are truly equal, the expensive part is not choosing wrong — it is choosing slowly.</div>
+        <p>Watching the wheel settle also reveals what you actually wanted. If the result lands and your first feeling is disappointment, the draw has still done its job: it showed you your preference by threatening to take it away. Treating that reaction as the real answer is fine, provided everyone agreed beforehand that the wheel was a tie-breaker rather than a judge.</p>
+      </section>
+
+      <section class="ch" id="history">
+        <span class="no">Old tools</span>
+        <h2>Five thousand years of turning</h2>
+        <p>The wheel above is a descendant of one of humanity's oldest machines. Slow turntables called tournettes were turning in the Near East around 3500 BC, helping potters coil vessels evenly, and the fast wheel — driven by a heavy flywheel and kicked up to speed — followed in the third millennium BC. The <a href="https://en.wikipedia.org/wiki/Potter's_wheel">potter's wheel</a> changed pottery from a household chore into a specialist craft, because rotation supplied the symmetry while the potter's hands supplied the judgement.</p>
+        <p>That division of labour is exactly what a decision wheel offers. You supply the judgement when you build the list; the rotation supplies the symmetry, giving every option an equal arc of the circle. Neither half works alone. A wheel loaded with options you secretly hate produces resentment, and a carefully argued list that nobody can choose from produces only delay. Together, they produce a decision that is both considered and finished.</p>
+        <p>Flywheels became treadles, treadles became electric motors, yet the potter still sits at a turning disc and centres the clay by feel. Tools built on a simple, repeatable ritual tend to last — and “load the options, agree the rules, turn once” is a ritual any group can learn in a minute.</p>
+      </section>
+
+      <section class="ch" id="centring">
+        <span class="no">True and level</span>
+        <h2>Centring: fairness basics</h2>
+        <p>An off-centre lump of clay cannot be thrown into a round pot, no matter how skilled the hands. Fairness works the same way: if the setup is lopsided, no amount of ceremony at the end will make the result feel just. Three checks keep a draw centred.</p>
+        <ul>
+          <li><strong>Equal slices for equal claims.</strong> If everyone has the same stake, everyone gets the same arc. Quietly enlarging your own slice is the oldest trick in the studio, and the fastest way to lose the room.</li>
+          <li><strong>Duplicates are weighting.</strong> Listing an option twice doubles its chance. That can be legitimate — a favourite restaurant might deserve two slices — but only when the weighting is announced before the turn, never discovered after it.</li>
+          <li><strong>One list, agreed once.</strong> Additions after the result are how draws collapse. If someone remembers a forgotten option, the honest move is a fresh draw with the new list, agreed by everyone, rather than a quiet substitution.</li>
+        </ul>
+        <p>Weighted draws turn a blunt instrument into a nuanced one. A team choosing who presents first might give newer members one slice and confident volunteers two, reflecting enthusiasm without surrendering the decision to whoever talks loudest. The values behind the slices become visible and discussable — and that visibility is the real fairness mechanism. People accept outcomes they can inspect.</p>
+      </section>
+
+      <section class="ch" id="throwing">
+        <span class="no">Hands on</span>
+        <h2>Throwing the decision</h2>
+        <p>Throwing is the moment clay becomes a vessel, and it has a discipline: centre, open, lift, shape — in that order, without going back. A trustworthy draw follows the same sequence. State the question out loud. Show the list. Agree that one turn settles it. Then turn, read the result, and write it down where everyone can see it. The kiln log at the top of this page exists for that last step, because a recorded result is much harder to renegotiate than a remembered one.</p>
+        <p>For everyday draws away from this page, plenty of people keep a ready-made <a href="https://spinningwheel.site/">spin wheel</a> open in a second tab, with their regular lists — lunch spots, chore rotations, stand-up order — saved and ready. The tool matters less than the habit: same list, same rules, one turn, result recorded. Consistency is what separates a ritual the group trusts from a gimmick someone reaches for when the argument is already lost.</p>
+        <p>Resist the re-spin. Every group knows the temptation: the wheel lands somewhere awkward, laughter follows, and someone says “best of three?” Sometimes that is genuinely fun, and in a casual setting nobody is harmed. But notice what it teaches — that results are negotiable when they are unwelcome. If the stakes are social rather than serious, a declared best-of-three from the start is fine. What corrodes trust is inventing extra rounds only after seeing an answer you dislike.</p>
+        <div class="shelf">
+          <div class="pot"><div class="glaze" style="background:var(--clay)"></div><h3>State it</h3><p>Say the question and the list out loud before anyone touches the wheel.</p></div>
+          <div class="pot"><div class="glaze" style="background:var(--ochre)"></div><h3>Turn once</h3><p>One agreed turn, watched by everyone it affects. No silent retries.</p></div>
+          <div class="pot"><div class="glaze" style="background:var(--sage)"></div><h3>Record it</h3><p>Write the result down immediately, so memory cannot quietly edit it.</p></div>
+        </div>
+      </section>
+
+      <section class="ch" id="glazes">
+        <span class="no">Surface and colour</span>
+        <h2>Glazes and group draws</h2>
+        <p>A glaze looks like decoration, but potters know it also seals the surface and decides whether a mug can hold tea. Group draws have a similar hidden layer: the visible result matters, but so does the finish — how the outcome is received, and whether the people who “lost” still feel the process treated them well. Research on <a href="https://en.wikipedia.org/wiki/Decision_making">decision-making</a> consistently shows that people judge a choice partly by how it was reached, not only by what was chosen.</p>
+        <p>Two techniques improve the finish. The first is the veto, used sparingly: each person may strike one option before the draw, no questions asked. Vetoes remove the true air pockets — the restaurant someone cannot eat at, the task someone did yesterday — and make the remaining list genuinely acceptable to all. The second is elimination rounds for long lists: draw to remove options one at a time until three remain, then hold a final turn among the survivors. Elimination builds suspense, but it also gives everyone time to make peace with the likely outcomes.</p>
+        <p>For recurring decisions, rotate rather than redraw. If the wheel picks who takes notes today, remove that name for the next few rounds — the “Remove winner” button above does exactly this — so chance spreads the burden across the group over time. Pure randomness can, quite fairly, pick the same person three times running; a short memory makes the system feel fairer than mathematics alone would.</p>
+      </section>
+
+      <section class="ch" id="limits">
+        <span class="no">Know the material</span>
+        <h2>When chance stays on the shelf</h2>
+        <p>Clay forgives many things, but it cannot be un-fired, and some decisions share that quality. A wheel is the wrong tool when the options differ in safety, legality, cost, or consequence — when one candidate is clearly better and the honest work is admitting it. Choosing a surgeon, a loan, or a structural repair by rotation is not humility; it is abdication dressed as fairness.</p>
+        <p>The useful test is reversibility. If a wrong pick costs an afternoon, draw freely. If it costs a year, do the analysis and decide like it matters. In the grey zone between, the wheel can still help in a supporting role: ordering options to research, picking which finalist to prototype first, or breaking a tie after serious criteria have done their work.</p>
+        <p>Used inside its limits, the humble turning disc is a small masterpiece of practical philosophy: not every question has a discoverable best answer, fairness can be a property of a process, and finishing a decision is itself progress. Centre the clay, state the list, give it one honest turn — then go and make the thing.</p>
+      </section>
+
+      <section class="ch" id="faq">
+        <span class="no">Studio questions</span>
+        <h2>Questions from the studio</h2>
+        <details>
+          <summary>How many options work best?</summary>
+          <p>Between four and twelve. Below four, a coin or a quick conversation is faster; above twelve, slices get thin and labels hard to read. For longer lists, draw a category first, then draw within it, or use elimination rounds to thin the field.</p>
+        </details>
+        <details>
+          <summary>Can I give one option a better chance?</summary>
+          <p>Yes — list it more than once. Each entry takes an equal slice, so two entries mean double the probability. Announce the weighting before the turn so everyone understands the odds they are accepting.</p>
+        </details>
+        <details>
+          <summary>What if the same person keeps winning?</summary>
+          <p>That is randomness behaving normally; streaks happen. For recurring chores or turns, remove each winner from the next few draws so the burden rotates, then restore the full list once everyone has had a go.</p>
+        </details>
+        <details>
+          <summary>Is a re-spin ever acceptable?</summary>
+          <p>Only if it was agreed before the first turn — a declared best-of-three, for instance. Inventing extra rounds after an unwelcome result teaches the group that outcomes are negotiable, which quietly destroys the trust that makes the wheel useful.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</article>
+
+<footer>
+  <div class="wrap">
+    <span class="mark">Kiln &amp; Clay — a decision studio</span>
+    <span>Centre it, turn it once, write it down.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var COLORS=["#c0562f","#d9a441","#7d8c6f","#4a6572","#7a4a5e","#b98a5e","#8c5a3c","#5f7a61","#a34d68","#c98f2e","#546e7a","#96613f"];
+  var PRESETS={
+    projects:["Mug set for Ana","Serving bowl","Planter with saucer","Teapot, second attempt","Tile samples","Vase for the hallway"],
+    glazes:["Tenmoku black","Celadon green","Oatmeal matte","Cobalt blue","Shino orange","Clear over slip","Ash grey","Iron red"],
+    breaks:["Tea and a window","Walk round the block","Stretch by the shelves","Sketch for ten minutes","Water the plants","Sit in the sun"],
+    starts:["Priya","Marcus","Elena","Tom","Aisha","Jonas","Ruth","Leo"]
+  };
+  var entriesEl=document.getElementById("entries");
+  var wheel=document.getElementById("wheel");
+  var spinBtn=document.getElementById("spinBtn");
+  var shuffleBtn=document.getElementById("shuffleBtn");
+  var removeBtn=document.getElementById("removeBtn");
+  var capEl=document.getElementById("resultCap");
+  var winEl=document.getElementById("resultWin");
+  var logList=document.getElementById("logList");
+  var logEmpty=document.getElementById("logEmpty");
+  var rotation=0, spinning=false, lastWinner=null;
+
+  function getEntries(){
+    return entriesEl.value.split("\n").map(function(s){return s.trim();})
+      .filter(function(s){return s.length>0;}).slice(0,24);
+  }
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function polar(cx,cy,r,deg){
+    var rad=(deg-90)*Math.PI/180;
+    return [cx+r*Math.cos(rad), cy+r*Math.sin(rad)];
+  }
+  function draw(){
+    var items=getEntries();
+    var cx=200, cy=200, r=192;
+    var svg='<circle cx="200" cy="200" r="196" fill="#e8dcc8"/>';
+    if(items.length===0){
+      svg+='<circle cx="200" cy="200" r="192" fill="#7d8c6f"/>'
+        +'<text x="200" y="206" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">Add some options</text>';
+      wheel.innerHTML=svg; return;
+    }
+    var step=360/items.length;
+    for(var i=0;i<items.length;i++){
+      var a0=i*step, a1=a0+step;
+      var p0=polar(cx,cy,r,a0), p1=polar(cx,cy,r,a1);
+      var large=step>180?1:0;
+      if(items.length===1){
+        svg+='<circle cx="200" cy="200" r="192" fill="'+COLORS[0]+'"/>';
+      }else{
+        svg+='<path d="M200,200 L'+p0[0].toFixed(1)+','+p0[1].toFixed(1)
+          +' A'+r+','+r+' 0 '+large+' 1 '+p1[0].toFixed(1)+','+p1[1].toFixed(1)+' Z" fill="'
+          +COLORS[i%COLORS.length]+'" stroke="#241a15" stroke-width="2.5"/>';
+      }
+      var mid=a0+step/2;
+      var label=items[i].length>20?items[i].slice(0,19)+"…":items[i];
+      var fs=items.length>14?12.5:(items.length>9?14.5:16.5);
+      svg+='<text transform="rotate('+mid.toFixed(1)+' 200 200)" x="200" y="52" text-anchor="middle" '
+        +'fill="#fff8ec" font-size="'+fs+'" font-weight="700" style="paint-order:stroke" stroke="rgba(36,26,21,.35)" stroke-width="3">'
+        +esc(label)+'</text>';
+    }
+    svg+='<circle cx="200" cy="200" r="192" fill="none" stroke="#e8dcc8" stroke-width="5"/>';
+    wheel.innerHTML=svg;
+  }
+  function setEntries(list){
+    entriesEl.value=list.join("\n");
+    lastWinner=null; removeBtn.disabled=true;
+    capEl.textContent="The wheel is centred";
+    winEl.textContent="Ready when you are";
+    draw();
+  }
+  document.querySelectorAll(".preset").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      document.querySelectorAll(".preset").forEach(function(b){b.classList.remove("active");});
+      btn.classList.add("active");
+      setEntries(PRESETS[btn.getAttribute("data-preset")].slice());
+    });
+  });
+  entriesEl.addEventListener("input",function(){
+    document.querySelectorAll(".preset").forEach(function(b){b.classList.remove("active");});
+    lastWinner=null; removeBtn.disabled=true;
+    draw();
+  });
+  shuffleBtn.addEventListener("click",function(){
+    if(spinning) return;
+    var items=getEntries();
+    for(var i=items.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var t=items[i]; items[i]=items[j]; items[j]=t;
+    }
+    entriesEl.value=items.join("\n");
+    draw();
+  });
+  spinBtn.addEventListener("click",function(){
+    var items=getEntries();
+    if(spinning||items.length===0) return;
+    spinning=true; spinBtn.disabled=true; removeBtn.disabled=true;
+    capEl.textContent="The wheel is turning…";
+    winEl.textContent="· · ·";
+    var idx=Math.floor(Math.random()*items.length);
+    var step=360/items.length;
+    var targetMid=idx*step+step/2;
+    var jitter=(Math.random()-0.5)*step*0.6;
+    var current=((rotation%360)+360)%360;
+    var delta=((360-targetMid+jitter-current)%360+360)%360;
+    rotation=rotation+360*6+delta;
+    wheel.style.transform="rotate("+rotation+"deg)";
+    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(function(){
+      spinning=false; spinBtn.disabled=false;
+      lastWinner=items[idx];
+      capEl.textContent="Out of the kiln";
+      winEl.textContent=lastWinner;
+      removeBtn.disabled=items.length<=2;
+      logEmpty.style.display="none";
+      var li=document.createElement("li");
+      li.textContent=lastWinner;
+      logList.insertBefore(li,logList.firstChild);
+      while(logList.children.length>8) logList.removeChild(logList.lastChild);
+    }, reduced?700:5350);
+  });
+  removeBtn.addEventListener("click",function(){
+    if(!lastWinner||spinning) return;
+    var items=getEntries();
+    var at=items.indexOf(lastWinner);
+    if(at>-1) items.splice(at,1);
+    entriesEl.value=items.join("\n");
+    capEl.textContent="Removed from the wheel";
+    winEl.textContent=lastWinner;
+    lastWinner=null; removeBtn.disabled=true;
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
